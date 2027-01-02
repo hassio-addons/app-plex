@@ -24,7 +24,7 @@ function setPref {
             "/Preferences/@${key}" -v "${value}" "${prefs}"
     else
         xmlstarlet ed --inplace --insert \
-            "/Preferences"  --type attr -n "${key}" -v "${value}" "${prefs}"
+            "/Preferences" --type attr -n "${key}" -v "${value}" "${prefs}"
     fi
 }
 
@@ -47,7 +47,7 @@ if ! bashio::fs.file_exists "${prefs}"; then
     bashio::log.info 'First run! Initializing configuration files...'
 
     mkdir -p "$(dirname "${prefs}")"
-    cat > "${prefs}" <<-EOF
+    cat > "${prefs}" <<- EOF
 <?xml version="1.0" encoding="utf-8"?>
 <Preferences/>
 EOF
@@ -63,22 +63,23 @@ EOF
     setPref "TranscoderTempDirectory" "/share/transcode"
 fi
 
-previous_claim_code=$(<"${claim}")
+previous_claim_code=$(< "${claim}")
 claim_code=$(bashio::config 'claim_code')
 if bashio::var.has_value "${claim_code}" && [[ "${previous_claim_code}" != "${claim_code}" ]]; then
     bashio::log.debug "Generating unique serial & client id's..."
     clientId=$(getPref "ProcessedMachineIdentifier")
-    if ! response=$(curl --silent --show-error \
-        --write-out '\n%{http_code}' --request POST \
-        -H "X-Plex-Client-Identifier: ${clientId}" \
-        -H 'X-Plex-Product: Plex Media Server' \
-        -H 'X-Plex-Version: 1.1' \
-        -H 'X-Plex-Provides: server' \
-        -H 'X-Plex-Platform: Linux' \
-        -H 'X-Plex-Platform-Version: 1.0' \
-        -H 'X-Plex-Device-Name: PlexMediaServer' \
-        -H 'X-Plex-Device: Linux' \
-        "https://plex.tv/api/claim/exchange?token=${claim_code}"
+    if ! response=$(
+        curl --silent --show-error \
+            --write-out '\n%{http_code}' --request POST \
+            -H "X-Plex-Client-Identifier: ${clientId}" \
+            -H 'X-Plex-Product: Plex Media Server' \
+            -H 'X-Plex-Version: 1.1' \
+            -H 'X-Plex-Provides: server' \
+            -H 'X-Plex-Platform: Linux' \
+            -H 'X-Plex-Platform-Version: 1.0' \
+            -H 'X-Plex-Device-Name: PlexMediaServer' \
+            -H 'X-Plex-Device: Linux' \
+            "https://plex.tv/api/claim/exchange?token=${claim_code}"
     ); then
         bashio::log.debug "${response}"
         bashio::log.fatal
